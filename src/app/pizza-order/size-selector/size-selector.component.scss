@@ -1,0 +1,18 @@
+.size-card {
+  cursor: pointer;
+  border-radius: 16px !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+  &:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 12px 30px rgba(220, 53, 69, 0.2) !important;
+  }
+}
+
+.pizza-emoji {
+  line-height: 1;
+  display: inline-block;
+  transition: transform 0.2s ease;
+
+  .size-card:hover & { transform: scale(1.15) rotate(8deg); }
+}

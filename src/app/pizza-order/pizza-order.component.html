@@ -1,0 +1,95 @@
+<div class="pizza-app min-vh-100" [class.bg-light]="svc.currentStep() > 0">
+
+  <!-- NAVBAR -->
+  <nav class="navbar navbar-dark shadow-sm sticky-top"
+       [class.bg-danger]="svc.currentStep() > 0"
+       [class.navbar-home]="svc.currentStep() === 0">
+    <div class="container-xl">
+      <span class="navbar-brand fw-bold fs-4"
+            [class.clickable]="svc.currentStep() > 0"
+            (click)="svc.currentStep() > 0 && svc.goHome()">
+        <i class="fas fa-pizza-slice me-2"></i>PizzaCraft
+      </span>
+
+      <div class="d-flex align-items-center gap-2">
+        @if (svc.currentStep() === 0) {
+          <button class="btn btn-warning btn-sm fw-bold px-3" (click)="svc.startOrder()">
+            <i class="fas fa-pizza-slice me-1"></i>Order Now
+          </button>
+        }
+        @if (svc.currentStep() !== 3 && svc.currentStep() !== 4) {
+          <button class="btn btn-outline-light btn-sm position-relative"
+                  [disabled]="svc.cart().length === 0"
+                  (click)="svc.goToCart()">
+            <i class="fas fa-shopping-cart"></i>
+            @if (svc.cart().length > 0) {
+              <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-warning text-dark">
+                {{ svc.cart().length }}
+              </span>
+            }
+          </button>
+        }
+      </div>
+    </div>
+  </nav>
+
+  <!-- STEP PROGRESS BAR — only steps 1–3 -->
+  @if (svc.currentStep() >= 1 && svc.currentStep() < 4) {
+    <div class="bg-white border-bottom shadow-sm py-3">
+      <div class="container-xl">
+        <div class="d-flex justify-content-center align-items-center">
+
+          <div class="d-flex align-items-center gap-2">
+            <div class="step-bubble"
+                 [class.bubble-active]="svc.currentStep() >= 1"
+                 [class.bubble-done]="svc.currentStep() > 1">
+              @if (svc.currentStep() > 1) { <i class="fas fa-check"></i> } @else { 1 }
+            </div>
+            <span class="d-none d-sm-inline fw-semibold small"
+                  [class.text-danger]="svc.currentStep() === 1"
+                  [class.text-muted]="svc.currentStep() !== 1">Choose Size</span>
+          </div>
+
+          <div class="step-line mx-2 mx-sm-3" [class.line-done]="svc.currentStep() > 1"></div>
+
+          <div class="d-flex align-items-center gap-2">
+            <div class="step-bubble"
+                 [class.bubble-active]="svc.currentStep() >= 2"
+                 [class.bubble-done]="svc.currentStep() > 2">
+              @if (svc.currentStep() > 2) { <i class="fas fa-check"></i> } @else { 2 }
+            </div>
+            <span class="d-none d-sm-inline fw-semibold small"
+                  [class.text-danger]="svc.currentStep() === 2"
+                  [class.text-muted]="svc.currentStep() !== 2">Add Toppings</span>
+          </div>
+
+          <div class="step-line mx-2 mx-sm-3" [class.line-done]="svc.currentStep() > 2"></div>
+
+          <div class="d-flex align-items-center gap-2">
+            <div class="step-bubble" [class.bubble-active]="svc.currentStep() >= 3">3</div>
+            <span class="d-none d-sm-inline fw-semibold small"
+                  [class.text-danger]="svc.currentStep() === 3"
+                  [class.text-muted]="svc.currentStep() !== 3">Review &amp; Pay</span>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- HOME PAGE — full width, no container -->
+  @if (svc.currentStep() === 0) {
+    <app-home />
+  }
+
+  <!-- ORDER STEPS — inside container -->
+  @if (svc.currentStep() >= 1) {
+    <div class="container-xl py-4 py-md-5">
+      @if (svc.currentStep() === 1) { <app-size-selector /> }
+      @if (svc.currentStep() === 2) { <app-toppings-selector /> }
+      @if (svc.currentStep() === 3) { <app-cart-page /> }
+      @if (svc.currentStep() === 4) { <app-order-confirmation /> }
+    </div>
+  }
+
+</div>

@@ -1,0 +1,11 @@
+.offer-row {
+  background: #f8f9fa;
+  border: 1.5px solid #dee2e6;
+  transition: all 0.2s ease;
+
+  &.offer-eligible { background: #fffbeb; border-color: #ffc107; }
+  &.offer-applied  { background: #d1fae5; border-color: #10b981; }
+}
+
+.offer-hint    { font-size: 0.72rem; }
+.offers-header { background: #fff9e6; color: #92400e; }

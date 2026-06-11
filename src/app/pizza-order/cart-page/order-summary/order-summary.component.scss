@@ -1,0 +1,72 @@
+.section-label {
+  font-size: 0.68rem;
+  letter-spacing: 0.05em;
+}
+
+.breakdown-scroll {
+  max-height: 320px;
+  overflow-y: auto;
+
+  &::-webkit-scrollbar       { width: 4px; }
+  &::-webkit-scrollbar-track { background: #f8f9fa; }
+  &::-webkit-scrollbar-thumb { background: #ced4da; border-radius: 2px; }
+}
+
+.breakdown-block {
+  padding: 0.4rem 0.15rem;
+
+  &.breakdown-offer-item {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: 8px;
+    padding: 0.5rem 0.65rem;
+    margin: 0 -0.25rem;
+  }
+}
+
+.breakdown-line,
+.breakdown-line-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.breakdown-line {
+  font-size: 0.78rem;
+  padding: 0.1rem 0 0.1rem 0.6rem;
+  color: #6c757d;
+  gap: 0.5rem;
+}
+
+.breakdown-line-total {
+  font-size: 0.8rem;
+  padding: 0.2rem 0 0 0.6rem;
+  font-weight: 600;
+  color: #212529;
+}
+
+.breakdown-after-offer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #198754;
+  padding: 0.15rem 0 0 0.6rem;
+  gap: 0.5rem;
+}
+
+.offer-explanation-text {
+  font-size: 0.72rem;
+  color: #166534;
+  font-style: italic;
+  background: #f0fdf4;
+  border-left: 3px solid #22c55e;
+  padding: 4px 10px;
+  border-radius: 0 4px 4px 0;
+}
+
+.item-num-badge { font-size: 0.65rem; }
+.offer-tag      { font-size: 0.6rem; }
+.dot-icon       { font-size: 0.35rem; opacity: 0.65; }
+.double-badge   { font-size: 0.55rem; padding: 1px 4px; }

@@ -1,0 +1,139 @@
+<div class="text-center py-4">
+  <div class="confetti-icon mb-3">🎉</div>
+  <h2 class="fw-bold text-success mb-1">Order Placed Successfully!</h2>
+  <p class="text-muted lead mb-4">Your pizzas are being freshly prepared. Est. delivery: 25–35 min.</p>
+
+  <!-- Receipt card -->
+  <div class="card border-0 shadow text-start mb-4 d-inline-block receipt-card">
+    <div class="card-header bg-dark text-white fw-bold text-center">
+      <i class="fas fa-receipt me-2"></i>Receipt
+    </div>
+
+    <div class="px-3 pt-3 pb-0">
+      <p class="text-uppercase fw-bold text-muted mb-2 section-label">
+        <i class="fas fa-list-ol me-1"></i>Price Breakdown
+      </p>
+    </div>
+
+    <!-- Per-item breakdown -->
+    <div class="px-3 pb-2">
+      @for (item of svc.lastOrder(); track item.id; let idx = $index, isLast = $last) {
+
+        <div class="breakdown-block" [class.breakdown-offer-item]="svc.isLastOfferItem(item)">
+
+          <!-- Item header -->
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <div class="d-flex align-items-center gap-2">
+              <span class="badge bg-secondary rounded-pill item-num-badge">#{{ idx + 1 }}</span>
+              <span class="fw-bold small">{{ item.size.name }} Pizza</span>
+              <span class="text-muted small">({{ item.size.inches }})</span>
+            </div>
+            @if (svc.isLastOfferItem(item)) {
+              <span class="badge bg-warning text-dark offer-tag">
+                <i class="fas fa-tag me-1"></i>OFFER {{ svc.getLastOfferNumberForItem(item) }}
+              </span>
+            }
+          </div>
+
+          <!-- Base price -->
+          <div class="breakdown-line text-muted">
+            <span>Base ({{ item.size.name }})</span>
+            <span>{{ item.size.price | currency }}</span>
+          </div>
+
+          <!-- Topping rows -->
+          @for (t of item.toppings; track t.id) {
+            <div class="breakdown-line"
+                 [class.text-success]="t.category === 'veg'"
+                 [class.text-danger]="t.category !== 'veg'">
+              <span class="d-flex align-items-center gap-1">
+                <i class="fas fa-circle dot-icon flex-shrink-0"></i>
+                {{ t.name }}
+                @if (item.size.id === 'large' && (t.id === 'pepperoni' || t.id === 'bbq-chicken')) {
+                  <span class="badge bg-warning text-dark ms-1 double-badge">×2</span>
+                }
+              </span>
+              <span class="flex-shrink-0 ms-2">
+                +{{ t.price | currency }}
+                @if (svc.isLastOfferItem(item)) {
+                  @if (svc.getLastIncludedToppingIds(item).includes(t.id)) {
+                    <small class="text-success ms-2">(included in offer)</small>
+                  } @else {
+                    <small class="text-danger ms-2">(charged full)</small>
+                  }
+                }
+              </span>
+            </div>
+          }
+
+          @if (item.toppings.length === 0) {
+            <div class="breakdown-line text-muted fst-italic">
+              <span>No toppings added</span><span></span>
+            </div>
+          }
+
+          <!-- Item subtotal (struck through if offer overrides price) -->
+          <div class="breakdown-line-total border-top mt-1 pt-1">
+            <span>Item Subtotal</span>
+            <span [class.text-decoration-line-through]="svc.getLastAfterOfferPrice(item) !== null"
+                  [class.text-muted]="svc.getLastAfterOfferPrice(item) !== null">
+              {{ item.itemPrice | currency }}
+            </span>
+          </div>
+
+          <!-- After-offer price -->
+          @if (svc.getLastAfterOfferPrice(item) !== null) {
+            <div class="breakdown-after-offer">
+              <span><i class="fas fa-tag me-1"></i>After Offer {{ svc.getLastOfferNumberForItem(item) }}</span>
+              <span>{{ svc.getLastAfterOfferPrice(item) | currency }}</span>
+            </div>
+          }
+
+        </div>
+
+        @if (!isLast) { <hr class="my-2"> }
+      }
+    </div>
+
+    <!-- Totals section -->
+    <div class="card-body pt-2 pb-2 px-3">
+
+      <hr class="mt-1 mb-3">
+
+      <div class="d-flex justify-content-between small mb-2">
+        <span class="text-muted">Cart Subtotal ({{ svc.lastOrder().length }} item{{ svc.lastOrder().length === 1 ? '' : 's' }})</span>
+        <span class="fw-semibold">{{ svc.lastSubtotal() | currency }}</span>
+      </div>
+
+      @if (svc.lastDiscount() > 0) {
+        <div class="d-flex justify-content-between small fw-semibold text-success mb-1">
+          <span><i class="fas fa-tag me-1"></i>Offers Discount</span>
+          <span class="flex-shrink-0 ms-2">&minus;{{ svc.lastDiscount() | currency }}</span>
+        </div>
+        @if (svc.lastOfferExplanation()) {
+          <div class="offer-explanation-text mb-2">{{ svc.lastOfferExplanation() }}</div>
+        }
+      }
+
+      <hr class="my-2">
+
+      <div class="d-flex justify-content-between align-items-center">
+        <span class="fw-bold fs-5">Total Paid</span>
+        <span class="fw-bold fs-4 text-danger">{{ svc.lastTotal() | currency }}</span>
+      </div>
+
+      @if (svc.lastDiscount() > 0) {
+        <div class="alert alert-success py-2 small mt-2 mb-0 d-flex align-items-center gap-2">
+          <i class="fas fa-circle-check flex-shrink-0"></i>
+          You saved <strong>{{ svc.lastDiscount() | currency }}</strong> with applied offers!
+        </div>
+      }
+
+    </div>
+  </div>
+
+  <br>
+  <button class="btn btn-danger btn-lg px-5 shadow fw-bold" (click)="svc.startNewOrder()">
+    <i class="fas fa-redo me-2"></i>Start New Order
+  </button>
+</div>

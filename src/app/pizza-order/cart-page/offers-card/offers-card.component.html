@@ -1,0 +1,151 @@
+<div class="card border-0 shadow-sm mb-3">
+  <div class="card-header offers-header fw-bold d-flex align-items-center gap-2">
+    <i class="fas fa-tags text-warning"></i> Available Offers
+    @if (svc.manualMode()) {
+      <span class="badge bg-secondary ms-auto fw-normal small">Manual</span>
+    } @else {
+      <span class="badge bg-primary ms-auto fw-normal small">Auto</span>
+    }
+  </div>
+  <div class="card-body px-3 py-2 d-flex flex-column gap-2">
+
+    @if (svc.manualMode()) {
+      <div class="d-flex align-items-center justify-content-between px-1 py-2 rounded bg-light border">
+        <span class="small text-muted">
+          <i class="fas fa-hand-pointer me-1"></i>You're choosing offers manually
+        </span>
+        <button class="btn btn-sm btn-outline-primary ms-2" (click)="svc.applyBestOffers()">
+          <i class="fas fa-magic me-1"></i>Apply Best
+        </button>
+      </div>
+    }
+
+    <!-- Offer 1 -->
+    <div class="offer-row p-3 rounded"
+         [class.offer-eligible]="svc.offer1Eligible()"
+         [class.offer-applied]="svc.isOfferApplied(1)">
+      <div class="d-flex gap-2 align-items-start">
+        <div class="flex-grow-1">
+          <div class="d-flex align-items-center gap-1 mb-1 flex-wrap">
+            <span class="badge bg-warning text-dark small fw-bold">OFFER 1</span>
+            @if (svc.isOfferApplied(1)) {
+              <span class="badge bg-success small">APPLIED</span>
+            }
+          </div>
+          <div class="small">
+            Medium + <strong>2+ toppings</strong>
+            = <span class="text-success fw-bold">$5.00 flat for first 2 toppings</span>
+            <br><span class="text-muted small">+ Full price for additional toppings</span>
+          </div>
+          @if (!svc.offer1Eligible()) {
+            <div class="text-muted mt-1 offer-hint">
+              <i class="fas fa-lock me-1"></i>Need Medium pizza with at least 2 toppings
+            </div>
+          } @else if (svc.isOfferApplied(1)) {
+            @if (svc.getOffer1Savings() > 0) {
+              <div class="text-success mt-1 small">
+                <i class="fas fa-check-circle me-1"></i>Saving {{ svc.getOffer1Savings() | currency }}! ({{ svc.offer1Count() }} qualifying pizza(s))
+              </div>
+            } @else {
+              <div class="text-warning mt-1 small">
+                <i class="fas fa-exclamation-circle me-1"></i>No extra savings — all eligible items are already covered by Offer 2
+              </div>
+            }
+          } @else if (svc.offer1Eligible() && svc.offer1Count() === 0 && svc.isOfferApplied(2)) {
+            <div class="text-muted mt-1 offer-hint">
+              <i class="fas fa-info-circle me-1"></i>All qualifying items are already bundled under Offer 2
+            </div>
+          }
+        </div>
+        <button class="btn btn-sm flex-shrink-0"
+                [disabled]="!svc.offer1Eligible()"
+                [class.btn-success]="svc.offer1Eligible() && !svc.isOfferApplied(1)"
+                [class.btn-warning]="svc.isOfferApplied(1)"
+                [class.btn-outline-secondary]="!svc.offer1Eligible()"
+                (click)="svc.applyOffer(1)">
+          {{ svc.isOfferApplied(1) ? 'Remove' : 'Apply' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Offer 2 -->
+    <div class="offer-row p-3 rounded"
+         [class.offer-eligible]="svc.offer2Eligible()"
+         [class.offer-applied]="svc.isOfferApplied(2)">
+      <div class="d-flex gap-2 align-items-start">
+        <div class="flex-grow-1">
+          <div class="d-flex align-items-center gap-1 mb-1 flex-wrap">
+            <span class="badge bg-warning text-dark small fw-bold">OFFER 2</span>
+            @if (svc.isOfferApplied(2)) {
+              <span class="badge bg-success small">APPLIED</span>
+            }
+          </div>
+          <div class="small">
+            2 Medium + <strong>4+ toppings each</strong>
+            = <span class="text-success fw-bold">$9.00 flat for first 4 toppings</span>
+            <br><span class="text-muted small">+ Full price for additional toppings</span>
+          </div>
+          @if (!svc.offer2Eligible()) {
+            <div class="text-muted mt-1 offer-hint">
+              <i class="fas fa-lock me-1"></i>Need 2 Medium pizzas with at least 4 toppings each
+            </div>
+          } @else if (svc.isOfferApplied(2)) {
+            <div class="text-success mt-1 small">
+              <i class="fas fa-check-circle me-1"></i>Saving {{ svc.getOffer2Savings() | currency }}! ({{ svc.offer2Count() }} pair(s))
+            </div>
+          }
+        </div>
+        <button class="btn btn-sm flex-shrink-0"
+                [disabled]="!svc.offer2Eligible()"
+                [class.btn-success]="svc.offer2Eligible() && !svc.isOfferApplied(2)"
+                [class.btn-warning]="svc.isOfferApplied(2)"
+                [class.btn-outline-secondary]="!svc.offer2Eligible()"
+                (click)="svc.applyOffer(2)">
+          {{ svc.isOfferApplied(2) ? 'Remove' : 'Apply' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Offer 3 -->
+    <div class="offer-row p-3 rounded"
+         [class.offer-eligible]="svc.offer3Eligible()"
+         [class.offer-applied]="svc.isOfferApplied(3)">
+      <div class="d-flex gap-2 align-items-start">
+        <div class="flex-grow-1">
+          <div class="d-flex align-items-center gap-1 mb-1 flex-wrap">
+            <span class="badge bg-warning text-dark small fw-bold">OFFER 3</span>
+            @if (svc.isOfferApplied(3)) {
+              <span class="badge bg-success small">APPLIED</span>
+            }
+          </div>
+          <div class="small">
+            Large + <strong>4+ effective toppings</strong>
+            = <span class="text-success fw-bold">50% off base + up to 4 toppings</span>
+            <br><span class="text-muted small">Additional toppings beyond 4 effective units are charged at full price</span>
+          </div>
+          <div class="text-muted fst-italic offer-hint">
+            Pepperoni &amp; Barbecue Chicken count as 2 toppings each
+          </div>
+          @if (!svc.offer3Eligible()) {
+            <div class="text-muted mt-1 offer-hint">
+              <i class="fas fa-lock me-1"></i>Need Large pizza with 4+ effective toppings
+            </div>
+          } @else if (svc.isOfferApplied(3)) {
+            <div class="text-success mt-1 small">
+              <i class="fas fa-check-circle me-1"></i>50% discount applied! ({{ svc.offer3Count() }} qualifying pizza(s))
+            </div>
+          }
+        </div>
+        <button class="btn btn-sm flex-shrink-0"
+                [disabled]="!svc.offer3Eligible()"
+                [class.btn-success]="svc.offer3Eligible() && !svc.isOfferApplied(3)"
+                [class.btn-warning]="svc.isOfferApplied(3)"
+                [class.btn-outline-secondary]="!svc.offer3Eligible()"
+                (click)="svc.applyOffer(3)">
+          {{ svc.isOfferApplied(3) ? 'Remove' : 'Apply' }}
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>

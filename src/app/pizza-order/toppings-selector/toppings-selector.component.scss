@@ -1,0 +1,19 @@
+.pizza-banner {
+  background: linear-gradient(135deg, #dc3545 0%, #9b1a25 100%);
+  border-radius: 14px;
+}
+
+.topping-row {
+  cursor: pointer;
+  border-color: #dee2e6 !important;
+  border-radius: 8px !important;
+  transition: background 0.15s ease, border-color 0.15s ease;
+
+  &:hover { background: #f8f9fa; }
+  &.topping-sel-veg    { background: #d1e7dd !important; border-color: #198754 !important; }
+  &.topping-sel-nonveg { background: #f8d7da !important; border-color: #dc3545 !important; }
+}
+
+.counts-as-2 {
+  font-size: 0.7rem;
+}

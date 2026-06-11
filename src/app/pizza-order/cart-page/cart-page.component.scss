@@ -1,0 +1,15 @@
+.cart-item-card {
+  border-radius: 12px !important;
+  transition: box-shadow 0.2s;
+
+  &.cart-item-offer {
+    border: 1.5px solid #ffc107 !important;
+    background: #fffef5;
+  }
+}
+
+.pizza-badge { min-width: 44px; }
+
+.offer-badge { font-size: 0.65rem; }
+
+.eff-count-note { font-size: 0.72rem; }

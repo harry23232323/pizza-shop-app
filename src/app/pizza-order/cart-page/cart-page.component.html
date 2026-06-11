@@ -1,0 +1,122 @@
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+  <div>
+    <h4 class="fw-bold mb-0">
+      <i class="fas fa-shopping-cart text-danger me-2"></i>Your Order
+    </h4>
+    <p class="text-muted mb-0 small">
+      {{ svc.cart().length }} pizza(s) &middot; Subtotal: {{ svc.subtotal() | currency }}
+    </p>
+  </div>
+  <button class="btn btn-outline-danger" (click)="svc.addAnotherPizza()">
+    <i class="fas fa-plus me-2"></i>Add Another Pizza
+  </button>
+</div>
+
+@if (svc.cart().length === 0) {
+  <div class="text-center py-5">
+    <i class="fas fa-shopping-basket fa-4x text-muted mb-4 d-block"></i>
+    <h5 class="text-muted">Your cart is empty</h5>
+    <button class="btn btn-danger btn-lg mt-2" (click)="svc.addAnotherPizza()">
+      <i class="fas fa-pizza-slice me-2"></i>Order a Pizza
+    </button>
+  </div>
+
+} @else {
+  <div class="row g-4">
+
+    <!-- LEFT: Cart items list -->
+    <div class="col-lg-6">
+      <h6 class="text-muted text-uppercase fw-bold small mb-3">
+        <i class="fas fa-list-ul me-1"></i> Order Items
+      </h6>
+      <div class="d-flex flex-column gap-3">
+        @for (item of svc.cart(); track item.id; let idx = $index) {
+          <div class="card border-0 shadow-sm cart-item-card"
+               [class.cart-item-offer]="svc.isOfferItem(item)">
+            <div class="card-body">
+              <div class="d-flex gap-3 align-items-start">
+
+                <div class="pizza-badge flex-shrink-0 text-center">
+                  <span class="d-block" style="font-size:1.8rem">🍕</span>
+                  <span class="badge bg-secondary rounded-pill small">#{{ idx + 1 }}</span>
+                </div>
+
+                <div class="flex-grow-1 min-w-0">
+                  <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                    <span class="fw-bold">{{ item.size.name }} Pizza</span>
+                    <span class="text-muted small">({{ item.size.inches }})</span>
+                    @if (svc.isOfferItem(item)) {
+                      <span class="badge bg-warning text-dark offer-badge">
+                        <i class="fas fa-tag me-1"></i>Offer {{ svc.getOfferNumberForItem(item) }}
+                      </span>
+                    }
+                  </div>
+                  <div class="text-muted small mb-1">Base: {{ item.size.price | currency }}</div>
+
+                  @if (item.toppings.length > 0) {
+                    <div class="d-flex flex-wrap gap-1 mt-1">
+                      @for (t of item.toppings; track t.id) {
+                        <span class="badge small rounded-pill"
+                              [class.bg-success-subtle]="t.category === 'veg' && !svc.isToppingExtraCharge(item, t.id)"
+                              [class.text-success]="t.category === 'veg' && !svc.isToppingExtraCharge(item, t.id)"
+                              [class.bg-danger-subtle]="t.category !== 'veg' && !svc.isToppingExtraCharge(item, t.id)"
+                              [class.text-danger]="t.category !== 'veg' && !svc.isToppingExtraCharge(item, t.id)"
+                              [class.bg-warning-subtle]="svc.isToppingExtraCharge(item, t.id)"
+                              [class.text-warning-emphasis]="svc.isToppingExtraCharge(item, t.id)"
+                              [class.border]="svc.isToppingExtraCharge(item, t.id)"
+                              [class.border-warning]="svc.isToppingExtraCharge(item, t.id)">
+                          {{ t.name }} (+{{ t.price | currency }})
+                          @if (svc.isToppingExtraCharge(item, t.id)) {
+                            <i class="fas fa-dollar-sign ms-1" style="font-size:0.75em; opacity:0.8"></i>
+                          }
+                        </span>
+                      }
+                    </div>
+                    @if (svc.getExtraChargeToppingCount(item) > 0) {
+                      <div class="d-flex align-items-center gap-1 mt-1">
+                        <i class="fas fa-exclamation-circle text-warning" style="font-size:0.75rem"></i>
+                        <small class="text-warning-emphasis fw-semibold">
+                          {{ svc.getExtraChargeToppingCount(item) }} topping{{ svc.getExtraChargeToppingCount(item) > 1 ? 's' : '' }} beyond offer coverage — charged at full price
+                        </small>
+                      </div>
+                    }
+                  } @else {
+                    <small class="text-muted fst-italic">No toppings</small>
+                  }
+
+                  @if (item.size.id === 'large') {
+                    <div class="text-muted mt-1 eff-count-note">
+                      <i class="fas fa-info-circle me-1"></i>
+                      Effective topping count: <strong>{{ svc.getEffectiveCount(item) }}</strong>
+                      @if (svc.getEffectiveCount(item) >= 4) {
+                        <span class="text-success fw-semibold ms-1">(Offer 3 eligible!)</span>
+                      }
+                    </div>
+                  }
+                </div>
+
+                <div class="flex-shrink-0 d-flex flex-column align-items-end gap-2">
+                  <span class="fw-bold fs-6">{{ item.itemPrice | currency }}</span>
+                  <button class="btn btn-outline-primary btn-sm" (click)="svc.startEditItem(item.id)">
+                    <i class="fas fa-pen"></i>
+                  </button>
+                  <button class="btn btn-outline-danger btn-sm" (click)="svc.removeFromCart(item.id)">
+                    <i class="fas fa-trash-alt"></i>
+                  </button>
+                </div>
+
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- RIGHT: Offers + Order Summary -->
+    <div class="col-lg-6">
+      <app-offers-card />
+      <app-order-summary />
+    </div>
+
+  </div>
+}

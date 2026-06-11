@@ -1,0 +1,336 @@
+<!-- ═══════════════════════════════════════════
+   HERO SECTION
+══════════════════════════════════════════ -->
+<section class="hero-section d-flex align-items-center">
+  <div class="container-xl position-relative py-5">
+    <div class="row align-items-center g-5">
+
+      <!-- Left: Copy -->
+      <div class="col-lg-6 text-white">
+        <div class="hero-badge mb-3">
+          <span>🔥 Fresh &amp; Hot — Made to Order</span>
+        </div>
+
+        <h1 class="hero-title mb-3">
+          Pizza,<br>
+          <span class="text-warning">Done Right.</span>
+        </h1>
+
+        <p class="hero-subtitle mb-4">
+          Handcrafted to your taste. Choose your size, stack your
+          favourite toppings, and unlock exclusive deals — every single time.
+        </p>
+
+        <div class="d-flex flex-wrap gap-3 mb-5">
+          <button class="btn btn-warning btn-lg fw-bold px-5 py-3 order-btn" (click)="svc.startOrder()">
+            <i class="fas fa-pizza-slice me-2"></i>Order Now
+          </button>
+          <button class="btn btn-outline-light btn-lg px-5 py-3 ghost-btn" (click)="scrollToDeals()">
+            <i class="fas fa-tag me-2"></i>View Deals
+          </button>
+        </div>
+
+        <div class="hero-stats d-flex flex-wrap gap-4">
+          <div class="stat">
+            <div class="stat-number">10K+</div>
+            <div class="stat-label">Happy Customers</div>
+          </div>
+          <div class="stat-divider"></div>
+          <div class="stat">
+            <div class="stat-number">100%</div>
+            <div class="stat-label">Fresh Ingredients</div>
+          </div>
+          <div class="stat-divider"></div>
+          <div class="stat">
+            <div class="stat-number">3</div>
+            <div class="stat-label">Hot Deals Today</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Pizza visual -->
+      <div class="col-lg-6 text-center d-none d-lg-block">
+        <div class="hero-pizza-wrap">
+          <div class="hero-pizza-glow"></div>
+          <div class="hero-pizza">🍕</div>
+          <div class="float-tag tag-1">
+            <i class="fas fa-star text-warning me-1"></i>Fresh Daily
+          </div>
+          <div class="float-tag tag-2">
+            <i class="fas fa-fire text-danger me-1"></i>Stone Baked
+          </div>
+          <div class="float-tag tag-3">
+            <i class="fas fa-leaf text-success me-1"></i>Premium Toppings
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Decorative wave -->
+  <div class="hero-wave">
+    <svg viewBox="0 0 1440 80" preserveAspectRatio="none">
+      <path d="M0,40 C360,80 1080,0 1440,40 L1440,80 L0,80 Z" fill="#f8f9fa"/>
+    </svg>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════
+   SPECIAL DEALS
+══════════════════════════════════════════ -->
+<section class="deals-section py-5" id="deals">
+  <div class="container-xl">
+    <div class="text-center mb-5">
+      <span class="section-eyebrow">Limited Time Offers</span>
+      <h2 class="section-title">Today's Hot Deals</h2>
+      <p class="section-subtitle text-muted">
+        Build your order below — these deals apply automatically at checkout
+      </p>
+    </div>
+
+    <div class="row g-4">
+
+      <!-- Deal 1 -->
+      <div class="col-md-4 d-flex">
+        <div class="deal-card w-100">
+          <div class="deal-header dh-red">
+            <div>
+              <span class="deal-tag">Deal 1</span>
+              <div class="deal-save mt-1">Save up to $4</div>
+            </div>
+            <div class="deal-icon">🍕</div>
+          </div>
+          <div class="deal-body">
+            <h3 class="deal-title">Classic Duo</h3>
+            <p class="deal-desc">Medium pizza with any <strong>2 toppings</strong></p>
+            <div class="deal-price">
+              <span class="price-big">$5</span>
+              <span class="price-unit">flat price</span>
+            </div>
+            <ul class="deal-perks">
+              <li><i class="fas fa-check-circle text-success"></i> Any 2 toppings of your choice</li>
+              <li><i class="fas fa-check-circle text-success"></i> 10-inch medium pizza</li>
+              <li><i class="fas fa-check-circle text-success"></i> Auto-applied at cart</li>
+            </ul>
+          </div>
+          <div class="deal-footer">
+            <button class="btn btn-danger w-100 rounded-pill fw-semibold py-2" (click)="svc.startOrder()">
+              Grab This Deal <i class="fas fa-arrow-right ms-1"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Deal 2 — Featured -->
+      <div class="col-md-4 d-flex">
+        <div class="deal-card deal-card-featured w-100">
+          <div class="featured-ribbon">⭐ Best Value</div>
+          <div class="deal-header dh-dark">
+            <div>
+              <span class="deal-tag deal-tag-dark">Deal 2</span>
+              <div class="deal-save mt-1">Most Popular</div>
+            </div>
+            <div class="deal-icon">🍕🍕</div>
+          </div>
+          <div class="deal-body">
+            <h3 class="deal-title">Double Trouble</h3>
+            <p class="deal-desc">2 Medium pizzas with <strong>4 toppings each</strong></p>
+            <div class="deal-price">
+              <span class="price-big">$9</span>
+              <span class="price-unit">for both</span>
+            </div>
+            <ul class="deal-perks">
+              <li><i class="fas fa-check-circle text-warning"></i> 4 toppings per pizza</li>
+              <li><i class="fas fa-check-circle text-warning"></i> 2 medium pizzas total</li>
+              <li><i class="fas fa-check-circle text-warning"></i> Perfect for sharing</li>
+            </ul>
+          </div>
+          <div class="deal-footer">
+            <button class="btn btn-warning text-dark w-100 rounded-pill fw-bold py-2" (click)="svc.startOrder()">
+              Grab This Deal <i class="fas fa-arrow-right ms-1"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Deal 3 -->
+      <div class="col-md-4 d-flex">
+        <div class="deal-card w-100">
+          <div class="deal-header dh-orange">
+            <div>
+              <span class="deal-tag deal-tag-dark">Deal 3</span>
+              <div class="deal-save deal-save-dark mt-1">Half Price!</div>
+            </div>
+            <div class="deal-icon" style="font-size:2.2rem">🍕</div>
+          </div>
+          <div class="deal-body">
+            <h3 class="deal-title">The Big One</h3>
+            <p class="deal-desc">Large pizza with <strong>4+ effective toppings</strong></p>
+            <div class="deal-price">
+              <span class="price-big price-orange">50%</span>
+              <span class="price-unit">off</span>
+            </div>
+            <ul class="deal-perks">
+              <li><i class="fas fa-check-circle text-danger"></i> 12-inch large pizza</li>
+              <li><i class="fas fa-check-circle text-danger"></i> 4+ effective toppings</li>
+              <li><i class="fas fa-check-circle text-danger"></i> Pepperoni & Barbeque count as 2</li>
+            </ul>
+          </div>
+          <div class="deal-footer">
+            <button class="btn btn-danger w-100 rounded-pill fw-semibold py-2" (click)="svc.startOrder()">
+              Grab This Deal <i class="fas fa-arrow-right ms-1"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════
+   BUILD YOUR OWN
+══════════════════════════════════════════ -->
+<section class="build-section py-5">
+  <div class="container-xl">
+    <div class="text-center mb-5">
+      <span class="section-eyebrow">Customize</span>
+      <h2 class="section-title">Build Your Own Pizza</h2>
+      <p class="section-subtitle text-muted">
+        Start with a base, load up your toppings, and make it uniquely yours
+      </p>
+    </div>
+
+    <div class="row g-3 mb-5">
+      @for (size of svc.sizes; track size.id) {
+        <div class="col-6 col-md-3">
+          <div class="size-card" (click)="svc.startOrder()">
+            <div class="size-emoji" [style.font-size]="size.emojiSize">🍕</div>
+            <div class="size-name">{{ size.name }}</div>
+            <div class="size-inches">{{ size.inches }}</div>
+            <div class="size-price">${{ size.price }}<span class="size-price-label"> base</span></div>
+            <div class="size-order-hint">
+              <i class="fas fa-arrow-right me-1"></i>Order
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+
+    <div class="build-steps-strip d-flex flex-wrap justify-content-center gap-4">
+      <div class="build-step">
+        <div class="build-step-num">1</div>
+        <div class="build-step-label">Pick a Size</div>
+      </div>
+      <div class="build-step-arrow"><i class="fas fa-chevron-right"></i></div>
+      <div class="build-step">
+        <div class="build-step-num">2</div>
+        <div class="build-step-label">Add Toppings</div>
+      </div>
+      <div class="build-step-arrow"><i class="fas fa-chevron-right"></i></div>
+      <div class="build-step">
+        <div class="build-step-num">3</div>
+        <div class="build-step-label">Apply Deals</div>
+      </div>
+      <div class="build-step-arrow"><i class="fas fa-chevron-right"></i></div>
+      <div class="build-step">
+        <div class="build-step-num">4</div>
+        <div class="build-step-label">Enjoy!</div>
+      </div>
+    </div>
+
+    <div class="text-center mt-4">
+      <button class="btn btn-danger btn-lg px-5 py-3 fw-bold order-btn" (click)="svc.startOrder()">
+        <i class="fas fa-pizza-slice me-2"></i>Start Building
+      </button>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════
+   FRESH TOPPINGS
+══════════════════════════════════════════ -->
+<section class="toppings-section py-5">
+  <div class="container-xl">
+    <div class="text-center mb-5">
+      <span class="section-eyebrow-light">Premium Quality</span>
+      <h2 class="section-title-light">Fresh Toppings</h2>
+      <p class="text-white-50">Hand-picked, daily fresh — mix and match to build your perfect pizza</p>
+    </div>
+
+    <div class="row g-2 mb-4">
+      @for (topping of svc.toppings; track topping.id) {
+        <div class="col-6 col-sm-4 col-md-3">
+          <div class="topping-pill"
+               [class.topping-veg]="topping.category === 'veg'"
+               [class.topping-nonveg]="topping.category !== 'veg'">
+            <span class="topping-dot"></span>
+            <span class="topping-name">{{ topping.name }}</span>
+            <span class="topping-price">+${{ topping.price.toFixed(2) }}</span>
+          </div>
+        </div>
+      }
+    </div>
+
+    <div class="text-center">
+      <button class="btn btn-outline-light btn-lg px-5 py-3 fw-semibold ghost-btn" (click)="svc.startOrder()">
+        Order Now <i class="fas fa-pizza-slice ms-2"></i>
+      </button>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════
+   FOOTER STRIP
+══════════════════════════════════════════ -->
+<footer class="footer-strip py-5">
+  <div class="container-xl">
+    <div class="row g-4 text-center">
+      <div class="col-md-3">
+        <div class="footer-icon-wrap">
+          <i class="fas fa-seedling"></i>
+        </div>
+        <h6 class="fw-bold text-white mt-3 mb-1">Farm Fresh</h6>
+        <p class="text-white-50 small mb-0">Locally sourced, daily fresh ingredients</p>
+      </div>
+      <div class="col-md-3">
+        <div class="footer-icon-wrap footer-icon-yellow">
+          <i class="fas fa-fire-alt"></i>
+        </div>
+        <h6 class="fw-bold text-white mt-3 mb-1">Stone Baked</h6>
+        <p class="text-white-50 small mb-0">Crispy golden crust, every single time</p>
+      </div>
+      <div class="col-md-3">
+        <div class="footer-icon-wrap footer-icon-red">
+          <i class="fas fa-tag"></i>
+        </div>
+        <h6 class="fw-bold text-white mt-3 mb-1">Best Deals</h6>
+        <p class="text-white-50 small mb-0">3 exclusive offers, auto-applied for you</p>
+      </div>
+      <div class="col-md-3">
+        <div class="footer-icon-wrap footer-icon-pink">
+          <i class="fas fa-heart"></i>
+        </div>
+        <h6 class="fw-bold text-white mt-3 mb-1">Made With Love</h6>
+        <p class="text-white-50 small mb-0">Crafted by pizza artisans since day one</p>
+      </div>
+    </div>
+
+    <hr class="border-secondary mt-5 mb-4">
+
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-3">
+      <span class="navbar-brand fw-bold text-white fs-5 mb-0">
+        <i class="fas fa-pizza-slice text-danger me-2"></i>PizzaCraft
+      </span>
+      <p class="text-white-50 small mb-0">© 2024 PizzaCraft. All rights reserved.</p>
+      <button class="btn btn-danger px-4 py-2 rounded-pill fw-semibold" (click)="svc.startOrder()">
+        Order Now <i class="fas fa-arrow-right ms-1"></i>
+      </button>
+    </div>
+  </div>
+</footer>

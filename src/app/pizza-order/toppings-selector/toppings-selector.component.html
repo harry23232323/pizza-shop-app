@@ -1,0 +1,140 @@
+<div class="d-flex align-items-center gap-3 mb-4">
+  <button class="btn btn-outline-secondary btn-sm px-3" (click)="svc.backToSizes()">
+    <i class="fas fa-arrow-left me-1"></i>Back
+  </button>
+  <div class="flex-grow-1">
+    <h4 class="fw-bold mb-0">{{ svc.editingItemId() !== null ? 'Edit Pizza' : 'Add Toppings' }}</h4>
+    <p class="text-muted mb-0 small">Customising your {{ svc.selectedSize()?.name }} pizza</p>
+  </div>
+  @if (svc.editingItemId() !== null) {
+    <button class="btn btn-link btn-sm text-muted text-decoration-none" (click)="svc.cancelEdit()">
+      <i class="fas fa-times me-1"></i>Cancel
+    </button>
+  }
+</div>
+
+<!-- Pizza summary banner -->
+<div class="pizza-banner text-white rounded-4 p-3 mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2 shadow-sm">
+  <div class="d-flex align-items-center gap-3">
+    <span class="fs-2">🍕</span>
+    <div>
+      <div class="fw-bold fs-5">{{ svc.selectedSize()?.name }} Pizza</div>
+      <div class="opacity-75 small">{{ svc.selectedSize()?.inches }} &middot; Base: {{ svc.selectedSize()?.price | currency }}</div>
+    </div>
+  </div>
+  <div class="text-end">
+    @if (svc.currentToppingPrice() > 0) {
+      <div class="small opacity-75">Toppings: +{{ svc.currentToppingPrice() | currency }}</div>
+    }
+    <div class="fw-bold fs-4">{{ svc.currentPizzaTotal() | currency }}</div>
+  </div>
+</div>
+
+<!-- Offer 3 hint for Large pizzas -->
+@if (svc.selectedSize()?.id === 'large') {
+  <div class="alert alert-warning py-2 px-3 mb-3 d-flex align-items-center gap-2 small">
+    <i class="fas fa-bolt text-warning fs-5 flex-shrink-0"></i>
+    <span>
+      <strong>Offer 3 Tip:</strong> Reach 4+ effective toppings for 50% off.
+      Pepperoni &amp; Barbecue Chicken each count as <strong>2</strong>.
+      &nbsp;Current count: <strong>{{ svc.currentEffectiveToppingCount() }}</strong>
+      @if (svc.currentEffectiveToppingCount() >= 4) {
+        <span class="badge bg-success ms-1">Eligible!</span>
+      } @else {
+        <span class="text-muted">({{ 4 - svc.currentEffectiveToppingCount() }} more needed)</span>
+      }
+    </span>
+  </div>
+}
+
+<div class="row g-4 mb-3">
+
+  <!-- VEG toppings -->
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-success text-white fw-bold d-flex align-items-center gap-2">
+        <i class="fas fa-leaf"></i> Vegetarian
+      </div>
+      <div class="card-body py-2 px-3">
+        <div class="d-flex flex-column gap-2">
+          @for (topping of svc.vegToppings; track topping.id) {
+            <label class="topping-row d-flex align-items-center gap-2 px-3 py-2 rounded border"
+                   [class.topping-sel-veg]="svc.isToppingSelected(topping.id)">
+              <input type="checkbox"
+                     class="form-check-input m-0 flex-shrink-0"
+                     [checked]="svc.isToppingSelected(topping.id)"
+                     (change)="svc.toggleTopping(topping.id)">
+              <span class="flex-grow-1 fw-medium small">{{ topping.name }}</span>
+              <span class="badge bg-success-subtle text-success border border-success fw-bold small">
+                +{{ topping.price | currency }}
+              </span>
+            </label>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NON-VEG toppings -->
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-danger text-white fw-bold d-flex align-items-center gap-2">
+        <i class="fas fa-drumstick-bite"></i> Non-Vegetarian
+      </div>
+      <div class="card-body py-2 px-3">
+        <div class="d-flex flex-column gap-2">
+          @for (topping of svc.nonVegToppings; track topping.id) {
+            <label class="topping-row d-flex align-items-center gap-2 px-3 py-2 rounded border"
+                   [class.topping-sel-nonveg]="svc.isToppingSelected(topping.id)">
+              <input type="checkbox"
+                     class="form-check-input m-0 flex-shrink-0"
+                     [checked]="svc.isToppingSelected(topping.id)"
+                     (change)="svc.toggleTopping(topping.id)">
+              <div class="flex-grow-1">
+                <div class="fw-medium small">{{ topping.name }}</div>
+                @if (svc.selectedSize()?.id === 'large' && (topping.id === 'pepperoni' || topping.id === 'bbq-chicken')) {
+                  <div class="text-warning-emphasis counts-as-2">
+                    <i class="fas fa-exclamation-triangle me-1"></i>Counts as 2 toppings (Offer 3)
+                  </div>
+                }
+              </div>
+              <span class="badge bg-danger-subtle text-danger border border-danger fw-bold small">
+                +{{ topping.price | currency }}
+              </span>
+            </label>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Selected toppings chips -->
+@if (svc.selectedToppings().length > 0) {
+  <div class="card border-0 bg-white shadow-sm mb-3">
+    <div class="card-body py-2 px-3 d-flex flex-wrap align-items-center gap-2">
+      <small class="text-muted fw-semibold">Selected:</small>
+      @for (t of svc.selectedToppings(); track t.id) {
+        <span class="badge rounded-pill py-1 px-2"
+              [class.bg-success]="t.category === 'veg'"
+              [class.bg-danger]="t.category !== 'veg'">
+          {{ t.name }}
+        </span>
+      }
+    </div>
+  </div>
+}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+  <span class="text-muted small">
+    <i class="fas fa-info-circle me-1"></i>{{ svc.selectedToppings().length }} topping(s) selected
+  </span>
+  <button class="btn btn-danger btn-lg px-5 fw-bold shadow-sm" (click)="svc.addToCart()">
+    @if (svc.editingItemId() !== null) {
+      <i class="fas fa-check me-2"></i>Update Pizza &mdash; {{ svc.currentPizzaTotal() | currency }}
+    } @else {
+      <i class="fas fa-cart-plus me-2"></i>Add to Cart &mdash; {{ svc.currentPizzaTotal() | currency }}
+    }
+  </button>
+</div>
