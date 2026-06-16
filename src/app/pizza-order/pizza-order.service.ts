@@ -1,30 +1,16 @@
 import { Injectable, signal, computed, effect } from '@angular/core';
 import { CartItem, PizzaSize, Topping } from './pizza-order.models';
+import { PIZZA_SIZES, PIZZA_TOPPINGS } from './pizza-data';
+import { OfferResolver } from './offer-resolver';
 
 @Injectable({ providedIn: 'root' })
 export class PizzaOrderService {
 
   // ── Static Data ───────────────────────────────────────────
-  readonly sizes: PizzaSize[] = [
-    { id: 'small',  name: 'Small',       price: 5, inches: '8 inches',  emojiSize: '2.8rem' },
-    { id: 'medium', name: 'Medium',      price: 7, inches: '10 inches', emojiSize: '3.6rem' },
-    { id: 'large',  name: 'Large',       price: 8, inches: '12 inches', emojiSize: '4.4rem' },
-    { id: 'xl',     name: 'Extra Large', price: 9, inches: '14 inches', emojiSize: '5.2rem' },
-  ];
-
-  readonly toppings: Topping[] = [
-    { id: 'tomatoes',    name: 'Tomatoes',        price: 1.00, category: 'veg'     },
-    { id: 'onions',      name: 'Onions',           price: 0.50, category: 'veg'     },
-    { id: 'bell-pepper', name: 'Bell Pepper',      price: 1.00, category: 'veg'     },
-    { id: 'mushrooms',   name: 'Mushrooms',        price: 1.20, category: 'veg'     },
-    { id: 'pineapple',   name: 'Pineapple',        price: 0.75, category: 'veg'     },
-    { id: 'sausage',     name: 'Sausage',          price: 1.00, category: 'non-veg' },
-    { id: 'pepperoni',   name: 'Pepperoni',        price: 2.00, category: 'non-veg' },
-    { id: 'bbq-chicken', name: 'Barbecue Chicken', price: 3.00, category: 'non-veg' },
-  ];
-
-  readonly vegToppings    = this.toppings.filter(t => t.category === 'veg');
-  readonly nonVegToppings = this.toppings.filter(t => t.category !== 'veg');
+  readonly sizes: PizzaSize[]   = PIZZA_SIZES;
+  readonly toppings: Topping[]  = PIZZA_TOPPINGS;
+  readonly vegToppings    = PIZZA_TOPPINGS.filter(t => t.category === 'veg');
+  readonly nonVegToppings = PIZZA_TOPPINGS.filter(t => t.category !== 'veg');
 
   // ── State Signals ─────────────────────────────────────────
   currentStep        = signal(0);
@@ -34,12 +20,12 @@ export class PizzaOrderService {
   cart               = signal<CartItem[]>([]);
   appliedOffers      = signal<number[]>([]);
   manualMode         = signal(false);
-  private _nextId    = signal(1);
+  private _nextId       = signal(1);
   private _cartSnapshot = signal<CartItem[]>([]);
 
-  lastOrder    = signal<CartItem[]>([]);
-  lastDiscount = signal(0);
-  lastTotal    = signal(0);
+  lastOrder            = signal<CartItem[]>([]);
+  lastDiscount         = signal(0);
+  lastTotal            = signal(0);
   lastAppliedOffers    = signal<number[]>([]);
   lastOfferItemMap     = signal<Map<number, number | null>>(new Map());
   lastIncludedToppings = signal<Map<number, string[]>>(new Map());
@@ -48,6 +34,7 @@ export class PizzaOrderService {
 
   constructor() {
     this._loadCart();
+
     effect(() => {
       try {
         localStorage.setItem('pizzacraft_cart',       JSON.stringify(this.cart()));
@@ -62,30 +49,30 @@ export class PizzaOrderService {
 
     // Auto-apply best offers when cart items are added/removed/edited
     effect(() => {
-      const currentCart = this.cart();
+      const currentCart  = this.cart();
       const previousCart = this._cartSnapshot();
-      
-      // Check if cart has actually changed (different items or lengths)
-      const cartChanged = currentCart.length !== previousCart.length ||
+      const cartChanged  = currentCart.length !== previousCart.length ||
         currentCart.some((item, idx) => !previousCart[idx] || item.id !== previousCart[idx].id);
-      
-      if (cartChanged) {
-        this._cartSnapshot.set([...currentCart]);
-        if (currentCart.length === 0) {
-          this.appliedOffers.set([]);
-          this.manualMode.set(false);
-        } else if (!this.manualMode()) {
-          this.appliedOffers.set(this._getOptimalOffers());
-        } else {
-          // Manual mode: prune offers that lost eligibility when cart changed
-          const e1 = currentCart.some(i => i.size.id === 'medium' && i.toppings.length >= 2);
-          const e2 = currentCart.filter(i => i.size.id === 'medium' && i.toppings.length >= 4).length >= 2;
-          const e3 = currentCart.some(i => i.size.id === 'large' && this._effectiveCount(i) >= 4);
-          this.appliedOffers.update(offers => offers.filter(o =>
-            (o === 1 && e1) || (o === 2 && e2) || (o === 3 && e3)
-          ));
-        }
+
+      if (!cartChanged) return;
+      this._cartSnapshot.set([...currentCart]);
+
+      if (currentCart.length === 0) {
+        this.appliedOffers.set([]);
+        this.manualMode.set(false);
+        return;
       }
+
+      if (!this.manualMode()) {
+        this.appliedOffers.set(this._getOptimalOffers());
+        return;
+      }
+
+      // Manual mode: prune offers that lost eligibility
+      const r = new OfferResolver(currentCart, []);
+      this.appliedOffers.update(offers => offers.filter(o =>
+        (o === 1 && r.isOffer1Eligible) || (o === 2 && r.isOffer2Eligible) || (o === 3 && r.isOffer3Eligible)
+      ));
     });
   }
 
@@ -120,7 +107,10 @@ export class PizzaOrderService {
     } catch { /* storage unavailable or corrupted */ }
   }
 
-  // ── Computed Signals ──────────────────────────────────────
+  // ── Core Computed Signals ─────────────────────────────────
+
+  /** Single resolver instance per cart/offers change — all offer queries share it. */
+  private resolver = computed(() => new OfferResolver(this.cart(), this.appliedOffers()));
 
   selectedToppings = computed(() =>
     this.selectedToppingIds()
@@ -138,365 +128,30 @@ export class PizzaOrderService {
   });
 
   currentEffectiveToppingCount = computed(() =>
-    this.selectedToppings().reduce(
-      (s, t) => s + (['pepperoni', 'bbq-chicken'].includes(t.id) ? 2 : 1), 0
-    )
+    this.selectedToppings().reduce((s, t) => s + (['pepperoni', 'bbq-chicken'].includes(t.id) ? 2 : 1), 0)
   );
 
   // ── Offer Eligibility ─────────────────────────────────────
 
-  offer1Eligible = computed(() =>
-    this.cart().some(i => i.size.id === 'medium' && i.toppings.length >= 2)
-  );
-
-  // Effective count: excludes items already consumed by Offer 2
-  offer1Count = computed(() => this._getOffer1Items().length);
-
-  offer2Eligible = computed(() =>
-    this.cart().filter(i => i.size.id === 'medium' && i.toppings.length >= 4).length >= 2
-  );
-
-  offer2Count = computed(() =>
-    Math.floor(this.cart().filter(i => i.size.id === 'medium' && i.toppings.length >= 4).length / 2)
-  );
-
-  offer3Eligible = computed(() =>
-    this.cart().some(i => i.size.id === 'large' && this._effectiveCount(i) >= 4)
-  );
-
-  offer3Count = computed(() =>
-    this.cart().filter(i => i.size.id === 'large' && this._effectiveCount(i) >= 4).length
-  );
+  offer1Eligible = computed(() => this.resolver().isOffer1Eligible);
+  offer1Count    = computed(() => this.resolver().offer1Count);
+  offer2Eligible = computed(() => this.resolver().isOffer2Eligible);
+  offer2Count    = computed(() => this.resolver().offer2Count);
+  offer3Eligible = computed(() => this.resolver().isOffer3Eligible);
+  offer3Count    = computed(() => this.resolver().offer3Count);
 
   // ── Pricing ───────────────────────────────────────────────
 
-  subtotal = computed(() =>
-    this.cart().reduce((s, i) => s + i.itemPrice, 0)
-  );
-
-  discount = computed((): number => {
-    const offers = this.appliedOffers();
-    const c = this.cart();
-    let total = 0;
-
-    if (offers.includes(2)) {
-      // Offer 2: Apply to all pairs of Medium + 4+ toppings items (PRIORITY)
-      const offer2Items = c.filter(i => i.size.id === 'medium' && i.toppings.length >= 4);
-      const pairs = Math.floor(offer2Items.length / 2);
-      for (let p = 0; p < pairs; p++) {
-        const item1 = offer2Items[p * 2];
-        const item2 = offer2Items[p * 2 + 1];
-        
-        // For each pizza: charge $4.50 for pizza with first 4 toppings, full price for excess
-        const excessCost1 = item1.toppings.slice(4).reduce((s, t) => s + t.price, 0);
-        const excessCost2 = item2.toppings.slice(4).reduce((s, t) => s + t.price, 0);
-        
-        const offerPrice1 = 4.5 + excessCost1;
-        const offerPrice2 = 4.5 + excessCost2;
-        
-        total += Math.max(0, item1.itemPrice - offerPrice1);
-        total += Math.max(0, item2.itemPrice - offerPrice2);
-      }
-    }
-
-    if (offers.includes(1)) {
-      // Offer 1: Apply to Medium + 2+ toppings items (that are NOT used for Offer 2)
-      const usedInOffer2 = new Set<number>();
-      if (offers.includes(2)) {
-        const offer2Items = c.filter(i => i.size.id === 'medium' && i.toppings.length >= 4);
-        const pairs = Math.floor(offer2Items.length / 2);
-        for (let p = 0; p < pairs; p++) {
-          usedInOffer2.add(offer2Items[p * 2].id);
-          usedInOffer2.add(offer2Items[p * 2 + 1].id);
-        }
-      }
-      
-      const offer1Items = c.filter(i => 
-        i.size.id === 'medium' && 
-        i.toppings.length >= 2 && 
-        !usedInOffer2.has(i.id)
-      );
-      for (const item of offer1Items) {
-        // Charge $5 for the pizza with first 2 toppings, full price for excess
-        const excessToppingsCost = item.toppings.slice(2).reduce((s, t) => s + t.price, 0);
-        const offerItemPrice = 5 + excessToppingsCost;
-        total += Math.max(0, item.itemPrice - offerItemPrice);
-      }
-    }
-
-    if (offers.includes(3)) {
-      // Offer 3: Apply 50% discount to base + up to 4 effective toppings
-      const offer3Items = c.filter(i => i.size.id === 'large' && this._effectiveCount(i) >= 4);
-      for (const item of offer3Items) {
-        total += this._computeOffer3DiscountForItem(item);
-      }
-    }
-
-    return total;
-  });
-
+  subtotal   = computed(() => this.cart().reduce((s, i) => s + i.itemPrice, 0));
+  discount   = computed(() => this.resolver().calculateDiscount());
   finalTotal = computed(() => Math.max(0, this.subtotal() - this.discount()));
 
-  lastSubtotal = computed(() =>
-    this.lastOrder().reduce((s, i) => s + i.itemPrice, 0)
-  );
+  lastSubtotal = computed(() => this.lastOrder().reduce((s, i) => s + i.itemPrice, 0));
 
-  // ── Private Helpers ───────────────────────────────────────
-
-  private _effectiveCount(item: CartItem): number {
-    return item.toppings.reduce(
-      (s, t) => s + (['pepperoni', 'bbq-chicken'].includes(t.id) ? 2 : 1), 0
-    );
-  }
-
-  private _getOffer2ItemPairs(): CartItem[][] {
-    const offer2Items = this.cart().filter(i => i.size.id === 'medium' && i.toppings.length >= 4);
-    const pairs: CartItem[][] = [];
-    for (let i = 0; i < offer2Items.length - 1; i += 2) {
-      pairs.push([offer2Items[i], offer2Items[i + 1]]);
-    }
-    return pairs;
-  }
-
-  private _getUsedInOffer2(): Set<number> {
-    const used = new Set<number>();
-    if (this.appliedOffers().includes(2)) {
-      const pairs = this._getOffer2ItemPairs();
-      for (const pair of pairs) {
-        for (const item of pair) {
-          used.add(item.id);
-        }
-      }
-    }
-    return used;
-  }
-
-  private _getOffer1Items(): CartItem[] {
-    // Get Medium + 2+ pizzas that are NOT used for Offer 2
-    const usedInOffer2 = this._getUsedInOffer2();
-    return this.cart().filter(i => 
-      i.size.id === 'medium' && 
-      i.toppings.length >= 2 && 
-      !usedInOffer2.has(i.id)
-    );
-  }
-
-  private _getOffer1ItemsIfOffer2Applied(): CartItem[] {
-    // What Offer 1 items remain assuming Offer 2 IS applied — used for conflict detection
-    const usedByOffer2 = new Set<number>(
-      this._getOffer2ItemPairs().flat().map(i => i.id)
-    );
-    return this.cart().filter(i =>
-      i.size.id === 'medium' && i.toppings.length >= 2 && !usedByOffer2.has(i.id)
-    );
-  }
-
-  private _getOffer3Items(): CartItem[] {
-    return this.cart().filter(i => i.size.id === 'large' && this._effectiveCount(i) >= 4);
-  }
-
-  private _isOffer1Item(item: CartItem): boolean {
-    const offers = this.appliedOffers();
-    if (!offers.includes(1)) return false;
-    
-    const usedInOffer2 = this._getUsedInOffer2();
-    return item.size.id === 'medium' && 
-           item.toppings.length >= 2 && 
-           !usedInOffer2.has(item.id);
-  }
-
-  private _isOffer2Item(item: CartItem): boolean {
-    const offers = this.appliedOffers();
-    if (!offers.includes(2)) return false;
-    
-    const pairs = this._getOffer2ItemPairs();
-    return pairs.some(pair => pair.some(i => i.id === item.id));
-  }
-
-  private _isOffer3Item(item: CartItem): boolean {
-    const offers = this.appliedOffers();
-    if (!offers.includes(3)) return false;
-    
-    return item.size.id === 'large' && 
-           this._effectiveCount(item) >= 4 && 
-           this._getOffer3Items().some(i => i.id === item.id);
-  }
-
-  private _fmt(n: number): string {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
-  }
-
-  private _calculateDiscount(offers: number[]): number {
-    const c = this.cart();
-    let total = 0;
-
-    if (offers.includes(2)) {
-      // Offer 2: Apply to all pairs of Medium + 4+ toppings items
-      const offer2Items = c.filter(i => i.size.id === 'medium' && i.toppings.length >= 4);
-      const pairs = Math.floor(offer2Items.length / 2);
-      for (let p = 0; p < pairs; p++) {
-        const item1 = offer2Items[p * 2];
-        const item2 = offer2Items[p * 2 + 1];
-        
-        const excessCost1 = item1.toppings.slice(4).reduce((s, t) => s + t.price, 0);
-        const excessCost2 = item2.toppings.slice(4).reduce((s, t) => s + t.price, 0);
-        
-        const offerPrice1 = 4.5 + excessCost1;
-        const offerPrice2 = 4.5 + excessCost2;
-        
-        total += Math.max(0, item1.itemPrice - offerPrice1);
-        total += Math.max(0, item2.itemPrice - offerPrice2);
-      }
-    }
-
-    if (offers.includes(1)) {
-      // Offer 1: Apply to Medium + 2+ pizzas (not used for Offer 2)
-      const usedInOffer2 = new Set<number>();
-      if (offers.includes(2)) {
-        const offer2Items = c.filter(i => i.size.id === 'medium' && i.toppings.length >= 4);
-        const pairs = Math.floor(offer2Items.length / 2);
-        for (let p = 0; p < pairs; p++) {
-          usedInOffer2.add(offer2Items[p * 2].id);
-          usedInOffer2.add(offer2Items[p * 2 + 1].id);
-        }
-      }
-      
-      const offer1Items = c.filter(i => 
-        i.size.id === 'medium' && 
-        i.toppings.length >= 2 && 
-        !usedInOffer2.has(i.id)
-      );
-      for (const item of offer1Items) {
-        const excessToppingsCost = item.toppings.slice(2).reduce((s, t) => s + t.price, 0);
-        const offerItemPrice = 5 + excessToppingsCost;
-        total += Math.max(0, item.itemPrice - offerItemPrice);
-      }
-    }
-
-    if (offers.includes(3)) {
-      // Offer 3: Apply 50% off to base + up to 4 effective toppings (pepperoni/bbq count as 2)
-      const offer3Items = c.filter(i => i.size.id === 'large' && this._effectiveCount(i) >= 4);
-      for (const item of offer3Items) {
-        total += this._computeOffer3DiscountForItem(item);
-      }
-    }
-
-    return total;
-  }
-
-  private _computeOffer3DiscountForItem(item: CartItem): number {
-    // capacity in effective topping units
-    let remaining = 4;
-    // list of toppings with their effective counts
-    const tinfo = item.toppings.map(t => ({ id: t.id, price: t.price, eff: ['pepperoni', 'bbq-chicken'].includes(t.id) ? 2 : 1 }));
-
-    // sort by price per effective unit desc to maximize discount value
-    tinfo.sort((a, b) => (b.price / b.eff) - (a.price / a.eff));
-
-    let selectedSum = 0;
-    for (const t of tinfo) {
-      if (t.eff <= remaining) {
-        selectedSum += t.price;
-        remaining -= t.eff;
-      }
-      if (remaining <= 0) break;
-    }
-
-    // discount applies to base price + selected toppings
-    const discountable = item.size.price + selectedSum;
-    return 0.5 * discountable;
-  }
-
-  private _getOffer3IncludedToppings(item: CartItem): { includedIds: string[]; excludedIds: string[] } {
-    // Determine which toppings are included in the 4 effective-unit discount using same greedy selection
-    let remaining = 4;
-    const tinfo = item.toppings.map(t => ({ id: t.id, price: t.price, eff: ['pepperoni', 'bbq-chicken'].includes(t.id) ? 2 : 1 }));
-    // sort by price per effective unit desc
-    const sorted = [...tinfo].sort((a, b) => (b.price / b.eff) - (a.price / a.eff));
-    const included = new Set<string>();
-    for (const t of sorted) {
-      if (t.eff <= remaining) {
-        included.add(t.id);
-        remaining -= t.eff;
-      }
-      if (remaining <= 0) break;
-    }
-    const includedIds = item.toppings.map(t => t.id).filter(id => included.has(id));
-    const excludedIds = item.toppings.map(t => t.id).filter(id => !included.has(id));
-    return { includedIds, excludedIds };
-  }
-
-  // Public accessors for templates
-  getOffer3IncludedToppingIds(item: CartItem): string[] {
-    if (!item || item.size.id !== 'large') return [];
-    return this._getOffer3IncludedToppings(item).includedIds;
-  }
-
-  getOffer3ExcludedToppingIds(item: CartItem): string[] {
-    if (!item || item.size.id !== 'large') return [];
-    return this._getOffer3IncludedToppings(item).excludedIds;
-  }
-
-  // Generic accessors for templates to show which toppings are covered by the offer
-  getIncludedToppingIdsForItem(item: CartItem): string[] {
-    const offer = this.getOfferNumberForItem(item);
-    if (!offer) return [];
-    if (offer === 1 && item.size.id === 'medium') {
-      return item.toppings.slice(0, 2).map(t => t.id);
-    }
-    if (offer === 2 && item.size.id === 'medium') {
-      return item.toppings.slice(0, 4).map(t => t.id);
-    }
-    if (offer === 3 && item.size.id === 'large') {
-      return this.getOffer3IncludedToppingIds(item);
-    }
-    return [];
-  }
-
-  getExcludedToppingIdsForItem(item: CartItem): string[] {
-    const included = new Set(this.getIncludedToppingIdsForItem(item));
-    return item.toppings.map(t => t.id).filter(id => !included.has(id));
-  }
-
-  private _getOptimalOffers(include: number[] = [], exclude: number[] = []): number[] {
-    // Check eligibility
-    const offer1Eligible = this.cart().some(i => i.size.id === 'medium' && i.toppings.length >= 2);
-    const offer2Eligible = this.cart().filter(i => i.size.id === 'medium' && i.toppings.length >= 4).length >= 2;
-    const offer3Eligible = this.cart().some(i => i.size.id === 'large' && this._effectiveCount(i) >= 4);
-
-    const combinations = [
-      [],
-      offer1Eligible ? [1] : [],
-      offer2Eligible ? [2] : [],
-      offer3Eligible ? [3] : [],
-      offer1Eligible && offer2Eligible ? [1, 2] : [],
-      offer1Eligible && offer3Eligible ? [1, 3] : [],
-      offer2Eligible && offer3Eligible ? [2, 3] : [],
-      offer1Eligible && offer2Eligible && offer3Eligible ? [1, 2, 3] : [],
-    ].filter(combo => combo.length > 0);
-
-    let bestOffers: number[] = [];
-    let bestSavings = 0;
-
-    for (const combo of combinations) {
-      const includesRequired = include.every(offer => combo.includes(offer));
-      const excludesForbidden = exclude.every(offer => !combo.includes(offer));
-      if (!includesRequired || !excludesForbidden) continue;
-
-      const savings = this._calculateDiscount(combo);
-      if (savings > bestSavings) {
-        bestSavings = savings;
-        bestOffers = combo;
-      }
-    }
-
-    return bestOffers;
-  }
-
-  // ── Public Methods ────────────────────────────────────────
+  // ── Public Offer API ──────────────────────────────────────
 
   getEffectiveCount(item: CartItem): number {
-    return this._effectiveCount(item);
+    return OfferResolver.effectiveCount(item);
   }
 
   isOfferApplied(offer: number): boolean {
@@ -504,131 +159,52 @@ export class PizzaOrderService {
   }
 
   getOfferNumberForItem(item: CartItem): number | null {
-    const offers = this.appliedOffers();
-    if (offers.includes(1) && this._isOffer1Item(item)) return 1;
-    if (offers.includes(2) && this._isOffer2Item(item)) return 2;
-    if (offers.includes(3) && this._isOffer3Item(item)) return 3;
-    return null;
+    return this.resolver().getOfferNumber(item);
   }
 
   isOfferItem(item: CartItem): boolean {
-    return this.getOfferNumberForItem(item) !== null;
+    return this.resolver().getOfferNumber(item) !== null;
+  }
+
+  getIncludedToppingIdsForItem(item: CartItem): string[] {
+    return this.resolver().getIncludedToppingIds(item);
+  }
+
+  getExcludedToppingIdsForItem(item: CartItem): string[] {
+    return this.resolver().getExcludedToppingIds(item);
+  }
+
+  /** Returns offer-3 topping groups regardless of whether offer 3 is currently applied. */
+  getOffer3IncludedToppingIds(item: CartItem): string[] {
+    if (!item || item.size.id !== 'large') return [];
+    return this.resolver().getOffer3ToppingGroups(item).includedIds;
+  }
+
+  getOffer3ExcludedToppingIds(item: CartItem): string[] {
+    if (!item || item.size.id !== 'large') return [];
+    return this.resolver().getOffer3ToppingGroups(item).excludedIds;
   }
 
   isToppingExtraCharge(item: CartItem, toppingId: string): boolean {
-    return this.isOfferItem(item) && !this.getIncludedToppingIdsForItem(item).includes(toppingId);
+    const r = this.resolver();
+    return r.getOfferNumber(item) !== null && !r.getIncludedToppingIds(item).includes(toppingId);
   }
 
   getExtraChargeToppingCount(item: CartItem): number {
-    return this.isOfferItem(item) ? this.getExcludedToppingIdsForItem(item).length : 0;
+    return this.isOfferItem(item) ? this.resolver().getExcludedToppingIds(item).length : 0;
   }
 
   getAfterOfferPrice(item: CartItem): number | null {
-    const offers = this.appliedOffers();
-    
-    if (offers.includes(1) && this._isOffer1Item(item)) {
-      // $5 flat for first 2 toppings + full price for excess
-      const excessToppingsCost = item.toppings.slice(2).reduce((s, t) => s + t.price, 0);
-      return 5 + excessToppingsCost;
-    }
-    
-    if (offers.includes(2) && this._isOffer2Item(item)) {
-      // $4.50 per pizza for first 4 toppings + full price for excess
-      const excessCost = item.toppings.slice(4).reduce((s, t) => s + t.price, 0);
-      return 4.5 + excessCost;
-    }
-    
-    if (offers.includes(3) && this._isOffer3Item(item)) {
-      // 50% off base + up to 4 effective toppings; excess toppings charged full
-      const discount = this._computeOffer3DiscountForItem(item);
-      return Math.max(0, item.itemPrice - discount);
-    }
-    
-    return null;
+    return this.resolver().getAfterOfferPrice(item);
   }
 
   getOfferExplanation(): string {
-    const offers = this.appliedOffers();
-    const c = this.cart();
-    const parts: string[] = [];
-
-    // Offer 2 first (has priority)
-    if (offers.includes(2)) {
-      const pairs = this._getOffer2ItemPairs();
-      for (let pairIdx = 0; pairIdx < pairs.length; pairIdx++) {
-        const [item1, item2] = pairs[pairIdx];
-        const n1 = c.indexOf(item1) + 1;
-        const n2 = c.indexOf(item2) + 1;
-        
-        const excessCost1 = item1.toppings.slice(4).reduce((s, t) => s + t.price, 0);
-        const excessCost2 = item2.toppings.slice(4).reduce((s, t) => s + t.price, 0);
-        const afterPrice1 = 4.5 + excessCost1;
-        const afterPrice2 = 4.5 + excessCost2;
-        
-        const savings1 = Math.max(0, item1.itemPrice - afterPrice1);
-        const savings2 = Math.max(0, item2.itemPrice - afterPrice2);
-        const totalSavings = savings1 + savings2;
-        
-        parts.push(`Pizzas #${n1} & #${n2} (Medium + ${item1.toppings.length} & ${item2.toppings.length} toppings): was ${this._fmt(item1.itemPrice + item2.itemPrice)} → ${this._fmt(afterPrice1 + afterPrice2)} (Save ${this._fmt(totalSavings)})`);
-      }
-    }
-
-    // Offer 1 (excluding items used for Offer 2)
-    if (offers.includes(1)) {
-      const items = this._getOffer1Items();
-      for (let idx = 0; idx < items.length; idx++) {
-        const item = items[idx];
-        const n = c.indexOf(item) + 1;
-        const excessCost = item.toppings.slice(2).reduce((s, t) => s + t.price, 0);
-        const afterPrice = 5 + excessCost;
-        const savings = Math.max(0, item.itemPrice - afterPrice);
-        parts.push(`Pizza #${n} (Medium + ${item.toppings.length} toppings): was ${this._fmt(item.itemPrice)} → ${this._fmt(afterPrice)} (Save ${this._fmt(savings)})`);
-      }
-    }
-
-    // Offer 3
-    // Offer 3
-    if (offers.includes(3)) {
-      const items = this._getOffer3Items();
-      for (let idx = 0; idx < items.length; idx++) {
-        const item = items[idx];
-        const n = c.indexOf(item) + 1;
-        const discount = this._computeOffer3DiscountForItem(item);
-        const afterPrice = Math.max(0, item.itemPrice - discount);
-        parts.push(`Pizza #${n} (Large, ${this._effectiveCount(item)} eff. toppings): 50% off base + up to 4 toppings — was ${this._fmt(item.itemPrice)}, now ${this._fmt(afterPrice)}`);
-      }
-    }
-
-    return parts.join(' | ');
+    return this.resolver().getExplanation();
   }
 
-  getOffer1Savings(): number {
-    if (!this.appliedOffers().includes(1)) return 0;
-    const items = this._getOffer1Items();
-    return items.reduce((total, item) => {
-      const excessCost = item.toppings.slice(2).reduce((s, t) => s + t.price, 0);
-      const afterPrice = 5 + excessCost;
-      return total + Math.max(0, item.itemPrice - afterPrice);
-    }, 0);
-  }
-
-  getOffer2Savings(): number {
-    if (!this.appliedOffers().includes(2)) return 0;
-    const pairs = this._getOffer2ItemPairs();
-    return pairs.reduce((total, [item1, item2]) => {
-      const excessCost1 = item1.toppings.slice(4).reduce((s, t) => s + t.price, 0);
-      const excessCost2 = item2.toppings.slice(4).reduce((s, t) => s + t.price, 0);
-      const afterPrice1 = 4.5 + excessCost1;
-      const afterPrice2 = 4.5 + excessCost2;
-      return total + Math.max(0, item1.itemPrice - afterPrice1) + Math.max(0, item2.itemPrice - afterPrice2);
-    }, 0);
-  }
-
-  getOffer3Savings(): number {
-    if (!this.appliedOffers().includes(3)) return 0;
-    const items = this._getOffer3Items();
-    return items.reduce((total, item) => total + this._computeOffer3DiscountForItem(item), 0);
-  }
+  getOffer1Savings(): number { return this.resolver().getOffer1Savings(); }
+  getOffer2Savings(): number { return this.resolver().getOffer2Savings(); }
+  getOffer3Savings(): number { return this.resolver().getOffer3Savings(); }
 
   getToppingNames(toppings: Topping[]): string {
     return toppings.map(t => t.name).join(', ');
@@ -640,10 +216,9 @@ export class PizzaOrderService {
 
   // ── Navigation ────────────────────────────────────────────
 
-  goHome(): void    { this.currentStep.set(0); }
+  goHome(): void     { this.currentStep.set(0); }
   startOrder(): void { this.currentStep.set(1); }
-
-  goToCart(): void { this.currentStep.set(3); }
+  goToCart(): void   { this.currentStep.set(3); }
 
   backToSizes(): void {
     this.selectedSize.set(null);
@@ -691,9 +266,10 @@ export class PizzaOrderService {
   addToCart(): void {
     const size = this.selectedSize();
     if (!size) return;
-    const toppings = this.selectedToppings();
+    const toppings  = this.selectedToppings();
     const itemPrice = size.price + toppings.reduce((s, t) => s + t.price, 0);
-    const editId = this.editingItemId();
+    const editId    = this.editingItemId();
+
     if (editId !== null) {
       this.cart.update(c => c.map(i => i.id === editId ? { ...i, size, toppings, itemPrice } : i));
       this.editingItemId.set(null);
@@ -701,7 +277,6 @@ export class PizzaOrderService {
       this.cart.update(c => [...c, { id: this._nextId(), size, toppings, itemPrice }]);
       this._nextId.update(n => n + 1);
     }
-    // Offers will auto-apply via effect
     this.currentStep.set(3);
   }
 
@@ -709,24 +284,26 @@ export class PizzaOrderService {
 
   removeFromCart(id: number): void {
     this.cart.update(c => c.filter(i => i.id !== id));
-    // Offers will auto-apply via effect
   }
 
   applyOffer(offer: number): void {
     this.manualMode.set(true);
-    const current = this.appliedOffers();
+    const current   = this.appliedOffers();
     const isApplied = current.includes(offer);
 
     if (!isApplied) {
-      // Applying Offer 1 while Offer 2 consumes all qualifying items → swap
-      if (offer === 1 && current.includes(2) && this._getOffer1Items().length === 0) {
+      // Applying offer 1 while offer 2 consumes all qualifying items → swap
+      if (offer === 1 && current.includes(2) && this.resolver().offer1Items.length === 0) {
         this.appliedOffers.update(o => [...o.filter(x => x !== 2), 1]);
         return;
       }
-      // Applying Offer 2 while Offer 1 is active but would leave nothing for Offer 1 → swap
-      if (offer === 2 && current.includes(1) && this._getOffer1ItemsIfOffer2Applied().length === 0) {
-        this.appliedOffers.update(o => [...o.filter(x => x !== 1), 2]);
-        return;
+      // Applying offer 2 while offer 1 would have no items left after → swap
+      if (offer === 2 && current.includes(1)) {
+        const hypothetical = new OfferResolver(this.cart(), [...current, 2]);
+        if (hypothetical.offer1Items.length === 0) {
+          this.appliedOffers.update(o => [...o.filter(x => x !== 1), 2]);
+          return;
+        }
       }
     }
 
@@ -752,25 +329,17 @@ export class PizzaOrderService {
   // ── Order Placement ───────────────────────────────────────
 
   placeOrder(): void {
+    const r    = this.resolver();
     const cart = this.cart();
-
-    const offerItemMap     = new Map<number, number | null>();
-    const includedMap      = new Map<number, string[]>();
-    const afterOfferPrMap  = new Map<number, number | null>();
-    for (const item of cart) {
-      offerItemMap.set(item.id, this.getOfferNumberForItem(item));
-      includedMap.set(item.id, this.getIncludedToppingIdsForItem(item));
-      afterOfferPrMap.set(item.id, this.getAfterOfferPrice(item));
-    }
 
     this.lastOrder.set([...cart]);
     this.lastDiscount.set(this.discount());
     this.lastTotal.set(this.finalTotal());
     this.lastAppliedOffers.set([...this.appliedOffers()]);
-    this.lastOfferItemMap.set(offerItemMap);
-    this.lastIncludedToppings.set(includedMap);
-    this.lastAfterOfferPrice.set(afterOfferPrMap);
-    this.lastOfferExplanation.set(this.getOfferExplanation());
+    this.lastOfferItemMap.set(new Map(cart.map(i => [i.id, r.getOfferNumber(i)])));
+    this.lastIncludedToppings.set(new Map(cart.map(i => [i.id, r.getIncludedToppingIds(i)])));
+    this.lastAfterOfferPrice.set(new Map(cart.map(i => [i.id, r.getAfterOfferPrice(i)])));
+    this.lastOfferExplanation.set(r.getExplanation());
 
     this.cart.set([]);
     this.appliedOffers.set([]);
@@ -809,5 +378,33 @@ export class PizzaOrderService {
     this.lastAfterOfferPrice.set(new Map());
     this.lastOfferExplanation.set('');
     this.currentStep.set(1);
+  }
+
+  // ── Private ───────────────────────────────────────────────
+
+  private _getOptimalOffers(include: number[] = [], exclude: number[] = []): number[] {
+    const r = new OfferResolver(this.cart(), []);
+
+    const candidates = [
+      r.isOffer1Eligible                                             ? [1]       : null,
+      r.isOffer2Eligible                                             ? [2]       : null,
+      r.isOffer3Eligible                                             ? [3]       : null,
+      r.isOffer1Eligible && r.isOffer2Eligible                       ? [1, 2]    : null,
+      r.isOffer1Eligible && r.isOffer3Eligible                       ? [1, 3]    : null,
+      r.isOffer2Eligible && r.isOffer3Eligible                       ? [2, 3]    : null,
+      r.isOffer1Eligible && r.isOffer2Eligible && r.isOffer3Eligible ? [1, 2, 3] : null,
+    ].filter((c): c is number[] => c !== null);
+
+    let best: number[] = [];
+    let bestSavings = 0;
+
+    for (const combo of candidates) {
+      if (!include.every(o => combo.includes(o))) continue;
+      if (!exclude.every(o => !combo.includes(o))) continue;
+      const savings = new OfferResolver(this.cart(), combo).calculateDiscount();
+      if (savings > bestSavings) { bestSavings = savings; best = combo; }
+    }
+
+    return best;
   }
 }
